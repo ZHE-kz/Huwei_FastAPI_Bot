@@ -1,9 +1,48 @@
 import urllib.parse
 from typing import Dict, Any, List
 from config import PRIMARY_COLOR
+from line_news import localize_news_card
 
 # 🌟 新增：圖片專屬快取口袋 (Cloud Run 溫啟動時完美發揮作用)
 _image_url_cache = {}
+
+
+def create_news_carousel(cards, language):
+    bubbles = []
+    for card in cards[:5]:
+        item = localize_news_card(card, language)
+        bubble = {
+            "type": "bubble",
+            "size": "kilo",
+            "hero": {
+                "type": "image",
+                "url": item["image_url"],
+                "size": "full",
+                "aspectRatio": "20:13",
+                "aspectMode": "cover",
+            },
+            "body": {
+                "type": "box",
+                "layout": "vertical",
+                "contents": [
+                    {"type": "text", "text": item["title"][:100], "weight": "bold", "size": "lg", "wrap": True},
+                    {"type": "text", "text": item["summary"][:500], "size": "sm", "color": "#555555", "margin": "md", "wrap": True, "maxLines": 6},
+                    {"type": "text", "text": item["publish_date"], "size": "xs", "color": "#999999", "margin": "md"},
+                ],
+            },
+            "footer": {
+                "type": "box",
+                "layout": "vertical",
+                "contents": [{
+                    "type": "button",
+                    "style": "primary",
+                    "color": PRIMARY_COLOR,
+                    "action": {"type": "uri", "label": item["button_text"][:40], "uri": item["button_url"]},
+                }],
+            },
+        }
+        bubbles.append(bubble)
+    return {"type": "carousel", "contents": bubbles}
 
 def get_itinerary_image_url_sync(db, place_name: str) -> str | None:
     global _image_url_cache

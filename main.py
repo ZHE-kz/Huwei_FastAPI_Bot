@@ -23,13 +23,17 @@ from config import (
 )
 from itinerary_processor import process_image_identification, process_itinerary
 from puzzle_core import process_puzzle_event, send_line_reply, should_route_to_puzzle
-from account_links import create_link_token, unlink_bot
+from account_links import create_link_token, get_login_identity, unlink_bot
 from firestore_client import get_db
+from flex_builder import create_news_carousel
+from line_news import list_news_cards
 from maps import build_itinerary_google_map_url
 from voice_service import close_http_client
 from liff_api import router as liff_router
 from liff_security import protect_profile_headers
 from line_messaging import fit_line_reply_payload
+from bot_i18n import text as i18n_text
+from user_profiles import get_profile, normalize_preferences
 
 @asynccontextmanager
 async def lifespan(_app):
@@ -88,6 +92,39 @@ async def send_loading_animation(user_id: str, line_token: str, seconds: int = 6
         except Exception as e:
             print(f"觸發 Loading 動畫失敗: {e}")
 
+
+async def send_latest_news(reply_token, user_id, line_token, account_id):
+    language = "zh-TW"
+    try:
+        identity = await asyncio.to_thread(get_login_identity, account_id, user_id)
+        if identity:
+            profile = await asyncio.to_thread(get_profile, identity)
+            language = normalize_preferences(profile.get("preferences"))["language"]
+        cards = await asyncio.to_thread(list_news_cards, True)
+    except Exception as error:
+        print(f"[LINE_NEWS] 讀取失敗: {error}")
+        await send_line_reply(line_token, reply_token, i18n_text(language, "news_error"))
+        return
+    if not cards:
+        await send_line_reply(line_token, reply_token, i18n_text(language, "news_empty"))
+        return
+    payload = {
+        "replyToken": reply_token,
+        "messages": [{
+            "type": "flex",
+            "altText": i18n_text(language, "news_alt")[:400],
+            "contents": create_news_carousel(cards, language),
+        }],
+    }
+    async with httpx.AsyncClient(timeout=10) as client:
+        response = await client.post(
+            "https://api.line.me/v2/bot/message/reply",
+            headers={"Authorization": f"Bearer {line_token}"},
+            json=payload,
+        )
+    if response.status_code != 200:
+        print(f"[LINE_NEWS] LINE 回覆失敗: {response.status_code} - {response.text}")
+
 async def background_task_router(payload: dict, line_token: str, account_id: str = "default"):
     """背景分發中心：處理所有耗時的 AI 任務"""
     print("🔥 [DEBUG 0] 成功進入 background_task_router 函式！")
@@ -134,6 +171,10 @@ async def background_task_router(payload: dict, line_token: str, account_id: str
                 removed = await asyncio.to_thread(unlink_bot, account_id, user_id)
                 message_text = "帳號綁定已解除。" if removed else "目前沒有已綁定帳號。"
                 await send_line_reply(line_token, reply_token, message_text)
+                continue
+
+            if message_type == "text" and user_text.casefold() in {"最新資訊", "latest news", "最新情報"}:
+                await send_latest_news(reply_token, user_id, line_token, account_id)
                 continue
 
             await send_loading_animation(user_id, line_token, seconds=60)

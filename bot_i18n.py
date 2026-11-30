@@ -7,6 +7,9 @@ MESSAGES = {
         "unknown_place": "目前無法確認這個地點，或該景點尚未收錄於數位典藏。",
         "archive_source": "查看典藏網完整資料：",
         "archive_sources": "館藏資料來源：",
+        "news_empty": "目前沒有已發布的最新資訊。",
+        "news_error": "最新資訊暫時無法讀取，請稍後再試。",
+        "news_alt": "虎尾最新資訊",
         "sugar_factory_easter_egg": (
             "\n\n─── ⚠️ 系統異常：收到一則加密通訊 ───\n\n"
             "「滋...滋... 你好，我是壁虎。既然你來到了糖廠，看來你就是我要找的人。\n"
@@ -21,6 +24,9 @@ MESSAGES = {
         "unknown_place": "I can’t confirm this location, or it has not been added to the archive yet.",
         "archive_source": "View the full archive record:",
         "archive_sources": "Archive sources:",
+        "news_empty": "There is no published news right now.",
+        "news_error": "News is temporarily unavailable. Please try again later.",
+        "news_alt": "Latest Huwei news",
         "sugar_factory_easter_egg": (
             "\n\n─── ⚠️ System anomaly: encrypted transmission received ───\n\n"
             "‘Static... Hello, I’m Gecko. Since you reached Huwei Tangchang (虎尾糖廠), you must be the person I need.\n"
@@ -35,6 +41,9 @@ MESSAGES = {
         "unknown_place": "この場所を確認できないか、まだデジタルアーカイブに登録されていません。",
         "archive_source": "デジタルアーカイブの詳細：",
         "archive_sources": "デジタルアーカイブ資料：",
+        "news_empty": "現在、公開中の最新情報はありません。",
+        "news_error": "最新情報を取得できません。しばらくしてからお試しください。",
+        "news_alt": "虎尾の最新情報",
         "sugar_factory_easter_egg": (
             "\n\n─── ⚠️ システム異常：暗号通信を受信 ───\n\n"
             "「ザザッ……こんにちは、ヤモリです。Huwei Tangchang（虎尾糖廠）まで来たあなたが、探していた人ですね。\n"
