@@ -1,3 +1,4 @@
+import asyncio
 import base64
 import csv
 import hashlib
@@ -7,6 +8,7 @@ import json
 import os
 import re
 import time
+import uuid
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
@@ -40,6 +42,7 @@ IMPORT_COLUMNS = [
     "requires_image",
 ]
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024
+MAX_NEWS_IMAGE_BYTES = 4 * 1024 * 1024
 MAX_IMPORT_ROWS = 200
 ACCESS_COOKIE = "puzzle_access"
 ACCESS_SECONDS = 60 * 60 * 8
@@ -115,6 +118,16 @@ class NewsCardInput(BaseModel):
     button_url: str
     enabled: bool = True
     sort_order: int = 0
+
+
+def detect_news_image(content):
+    if content.startswith(b"\xff\xd8\xff"):
+        return "jpg", "image/jpeg"
+    if content.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "png", "image/png"
+    if len(content) >= 12 and content[:4] == b"RIFF" and content[8:12] == b"WEBP":
+        return "webp", "image/webp"
+    raise HTTPException(400, "封面僅支援 JPG、PNG 或 WebP 圖片")
 
 
 def changelog_data(entry):
@@ -412,6 +425,32 @@ async def get_news():
     return {"items": list_news_cards(use_cache=False)}
 
 
+@router.post("/api/news-image", dependencies=[Depends(require_access)])
+async def upload_news_image(request: Request, file: UploadFile = File(...)):
+    content = await file.read(MAX_NEWS_IMAGE_BYTES + 1)
+    if not content:
+        raise HTTPException(400, "請選擇封面圖片")
+    if len(content) > MAX_NEWS_IMAGE_BYTES:
+        raise HTTPException(400, "封面圖片不可超過 4 MB")
+    extension, content_type = detect_news_image(content)
+    bucket_name = os.environ.get("TTS_AUDIO_BUCKET", "").strip()
+    if not bucket_name:
+        raise HTTPException(503, "媒體儲存空間尚未設定")
+
+    from google.cloud import storage
+
+    object_name = f"news/{uuid.uuid4().hex}.{extension}"
+    blob = storage.Client().bucket(bucket_name).blob(object_name)
+    blob.cache_control = "public, max-age=31536000, immutable"
+    try:
+        await asyncio.to_thread(blob.upload_from_string, content, content_type=content_type)
+    except Exception as error:
+        print(f"[LINE_NEWS] 封面上傳失敗: {type(error).__name__}")
+        raise HTTPException(502, "封面圖片上傳失敗，請稍後再試") from error
+    base_url = os.environ.get("PUBLIC_BASE_URL", "").strip().rstrip("/") or str(request.base_url).rstrip("/")
+    return {"url": f"{base_url}/news-media/{object_name.removeprefix('news/')}"}
+
+
 @router.post("/api/news", dependencies=[Depends(require_access)])
 async def create_news(news: NewsCardInput):
     try:
@@ -452,10 +491,10 @@ input,textarea{box-sizing:border-box;width:100%;padding:10px;border:1px solid #b
 <section><h2>新增／修改關卡</h2><form id="stage"><div class="grid"><div><label>關卡 ID</label><input name="stage_id" placeholder="STAGE_01" required></div><div><label>下一關 ID</label><input name="next_stage_id"></div></div><label>開場文字</label><textarea name="agent_intro" required></textarea><label>圖片辨識目標</label><textarea name="vision_target"></textarea><label><input style="width:auto" type="checkbox" name="requires_image"> 此關需要先上傳照片</label><label>題目／提示</label><textarea name="puzzle_hint" required></textarea><label>正確答案</label><input name="puzzle_answer" required><label>答對訊息</label><textarea name="success_text" required></textarea><button>儲存關卡</button></form></section>
 <section><h2>目前關卡</h2><div id="list"></div></section></div>
 <div id="beacon-panel" class="panel" hidden><section><h2>新增／修改 LINE Beacon</h2><p class="muted">每台 Beacon 使用唯一 hwid；重複 hwid 會更新原設定。</p><form id="beacon"><div class="grid"><div><label>Beacon hwid</label><input name="hwid" maxlength="64" pattern="[A-Za-z0-9_-]+" required></div><div><label>地點名稱</label><input name="place_name" maxlength="100" required></div></div><div class="grid"><div><label>冷卻秒數</label><input name="cooldown_seconds" type="number" min="0" max="86400" value="300" required></div><div><label><input style="width:auto" type="checkbox" name="enabled" checked> 啟用這台 Beacon</label></div></div><label>通用自訂訊息（選填）</label><textarea name="message" maxlength="2000"></textarea><label>進入訊息 enter（選填，優先於通用訊息）</label><textarea name="enter_message" maxlength="2000"></textarea><label>離開訊息 leave（選填）</label><textarea name="leave_message" maxlength="2000"></textarea><label>鄰近訊息 banner（選填）</label><textarea name="banner_message" maxlength="2000"></textarea><button>儲存 Beacon</button><button id="beacon-cancel" type="button">清空表單</button><span id="beacon-status" class="status"></span></form></section><section><h2>已設定的 Beacon</h2><div id="beacon-list"></div></section></div>
-<div id="news-panel" class="panel" hidden><section><h2>新增／修改最新資訊</h2><form id="news-form"><div class="grid"><div><label>標題（繁中）</label><input name="title_zh" maxlength="100" required><label>摘要（繁中）</label><textarea name="summary_zh" maxlength="500" required></textarea><label>按鈕文字（繁中）</label><input name="button_zh" maxlength="40" value="查看詳情" required></div><div><label>即時預覽</label><article class="news-preview"><img id="news-preview-image" alt="封面預覽"><div><h3 id="news-preview-title">標題預覽</h3><p id="news-preview-summary">摘要預覽</p><small id="news-preview-date"></small><a id="news-preview-button">查看詳情</a></div></article></div></div><details><summary>英文與日文翻譯（留空時回退繁中）</summary><div class="grid"><div><label>Title (en-US)</label><input name="title_en" maxlength="100"><label>Summary (en-US)</label><textarea name="summary_en" maxlength="500"></textarea><label>Button (en-US)</label><input name="button_en" maxlength="40"></div><div><label>タイトル (ja-JP)</label><input name="title_ja" maxlength="100"><label>概要 (ja-JP)</label><textarea name="summary_ja" maxlength="500"></textarea><label>ボタン (ja-JP)</label><input name="button_ja" maxlength="40"></div></div></details><div class="grid"><div><label>封面圖片 URL（HTTPS）</label><input name="image_url" type="url" pattern="https://.*" required><label>按鈕連結（HTTPS）</label><input name="button_url" type="url" pattern="https://.*" required></div><div><label>發布日期</label><input name="publish_date" type="date" required><label>排序順序（小到大）</label><input name="sort_order" type="number" min="-10000" max="10000" value="0" required><label><input style="width:auto" type="checkbox" name="enabled" checked> 啟用</label></div></div><button id="news-submit">新增資訊</button><button id="news-cancel" type="button" hidden>取消修改</button><span id="news-status" class="status"></span></form></section><section><h2>資訊卡片</h2><div id="news-list"></div></section></div>
+<div id="news-panel" class="panel" hidden><section><h2>新增／修改最新資訊</h2><form id="news-form"><div class="grid"><div><label>標題（繁中）</label><input name="title_zh" maxlength="100" required><label>摘要（繁中）</label><textarea name="summary_zh" maxlength="500" required></textarea><label>按鈕文字（繁中）</label><input name="button_zh" maxlength="40" value="查看詳情" required></div><div><label>即時預覽</label><article class="news-preview"><img id="news-preview-image" alt="封面預覽"><div><h3 id="news-preview-title">標題預覽</h3><p id="news-preview-summary">摘要預覽</p><small id="news-preview-date"></small><a id="news-preview-button">查看詳情</a></div></article></div></div><details><summary>英文與日文翻譯（留空時回退繁中）</summary><div class="grid"><div><label>Title (en-US)</label><input name="title_en" maxlength="100"><label>Summary (en-US)</label><textarea name="summary_en" maxlength="500"></textarea><label>Button (en-US)</label><input name="button_en" maxlength="40"></div><div><label>タイトル (ja-JP)</label><input name="title_ja" maxlength="100"><label>概要 (ja-JP)</label><textarea name="summary_ja" maxlength="500"></textarea><label>ボタン (ja-JP)</label><input name="button_ja" maxlength="40"></div></div></details><div class="grid"><div><label>封面圖片 URL（HTTPS）</label><input name="image_url" type="url" pattern="https://.*" required><label>上傳封面圖片</label><input id="news-image" type="file" accept="image/jpeg,image/png,image/webp"><small class="muted">選擇圖片後會上傳並自動填入 URL；支援 JPG、PNG、WebP，最大 4 MB。</small><label>按鈕連結（HTTPS）</label><input name="button_url" type="url" pattern="https://.*" required></div><div><label>發布日期</label><input name="publish_date" type="date" required><label>排序順序（小到大）</label><input name="sort_order" type="number" min="-10000" max="10000" value="0" required><label><input style="width:auto" type="checkbox" name="enabled" checked> 啟用</label></div></div><button id="news-submit">新增資訊</button><button id="news-cancel" type="button" hidden>取消修改</button><span id="news-status" class="status"></span></form></section><section><h2>資訊卡片</h2><div id="news-list"></div></section></div>
 <div id="prompt-panel" class="panel" hidden><section><h2>AI Prompt 管理</h2><p class="muted">變數必須保留，格式為 <code>{{variable}}</code>。儲存後最多 5 分鐘內套用到所有 Cloud Run 實例。</p><div id="prompts"></div></section></div>
 <div id="changelog-panel" class="panel" hidden><section><h2>建立／修改更新日誌</h2><p class="muted">部署成功時會自動建立；也可以在這裡手動新增或修改。</p><form id="changelog-form"><div class="grid"><div><label>版本（選填）</label><input name="version" maxlength="30" placeholder="v1.2.0"></div><div><label>標題</label><input name="title" maxlength="100" required></div></div><label>更新內容</label><textarea name="summary" maxlength="5000" required></textarea><button id="changelog-submit">建立日誌</button><button id="changelog-cancel" type="button" hidden>取消修改</button><span id="changelog-status" class="status"></span></form></section><section><h2>最近更新</h2><div id="changelog-list"></div></section></div>
-<script>const settings=document.querySelector('#settings'),stage=document.querySelector('#stage'),upload=document.querySelector('#upload'),list=document.querySelector('#list'),beaconForm=document.querySelector('#beacon'),beaconList=document.querySelector('#beacon-list'),beaconCancel=document.querySelector('#beacon-cancel'),beaconStatus=document.querySelector('#beacon-status'),newsForm=document.querySelector('#news-form'),newsList=document.querySelector('#news-list'),newsSubmit=document.querySelector('#news-submit'),newsCancel=document.querySelector('#news-cancel'),newsStatus=document.querySelector('#news-status'),prompts=document.querySelector('#prompts'),changelogForm=document.querySelector('#changelog-form'),changelogList=document.querySelector('#changelog-list'),changelogSubmit=document.querySelector('#changelog-submit'),changelogCancel=document.querySelector('#changelog-cancel'),changelogStatus=document.querySelector('#changelog-status'),uploadStatus=document.querySelector('#upload-status');
+<script>const settings=document.querySelector('#settings'),stage=document.querySelector('#stage'),upload=document.querySelector('#upload'),list=document.querySelector('#list'),beaconForm=document.querySelector('#beacon'),beaconList=document.querySelector('#beacon-list'),beaconCancel=document.querySelector('#beacon-cancel'),beaconStatus=document.querySelector('#beacon-status'),newsForm=document.querySelector('#news-form'),newsImage=document.querySelector('#news-image'),newsList=document.querySelector('#news-list'),newsSubmit=document.querySelector('#news-submit'),newsCancel=document.querySelector('#news-cancel'),newsStatus=document.querySelector('#news-status'),prompts=document.querySelector('#prompts'),changelogForm=document.querySelector('#changelog-form'),changelogList=document.querySelector('#changelog-list'),changelogSubmit=document.querySelector('#changelog-submit'),changelogCancel=document.querySelector('#changelog-cancel'),changelogStatus=document.querySelector('#changelog-status'),uploadStatus=document.querySelector('#upload-status');
 document.querySelectorAll('.tabs button').forEach(button=>button.onclick=()=>{document.querySelectorAll('.tabs button').forEach(item=>item.classList.toggle('active',item===button));document.querySelectorAll('.panel').forEach(panel=>panel.hidden=panel.id!==button.dataset.panel)});
 async function api(path='',options={}){const headers=options.body instanceof FormData?{}:{'Content-Type':'application/json'};const r=await fetch('/admin/puzzles/api'+path,{...options,headers:{...headers,...options.headers}});if(!r.ok)throw new Error(await r.text());return r.json()}
 function renderPrompts(items){prompts.replaceChildren(...items.map(p=>{const form=document.createElement('form');form.className='prompt';const title=document.createElement('h3');title.textContent=p.title;const variables=document.createElement('p');variables.className='muted';variables.textContent='必要變數：'+p.variables.map(name=>'{{'+name+'}}').join('、');const textarea=document.createElement('textarea');textarea.value=p.content;textarea.required=true;textarea.maxLength=20000;const button=document.createElement('button');button.textContent='儲存 Prompt';const status=document.createElement('span');status.className='status';form.append(title,variables,textarea,button,status);form.onsubmit=async e=>{e.preventDefault();status.textContent='儲存中…';try{const result=await api('/prompts/'+encodeURIComponent(p.id),{method:'PUT',body:JSON.stringify({content:textarea.value})});status.textContent=result.changed?'已儲存並記錄更新日誌':'內容未變更';if(result.changed){const current=await api('/changelog');renderChangelog(current.entries)}}catch(error){status.textContent='儲存失敗：'+error.message}};return form}))}
@@ -477,6 +516,7 @@ stage.onsubmit=async e=>{e.preventDefault();const data=Object.fromEntries(new Fo
 beaconCancel.onclick=resetBeacon;
 beaconForm.onsubmit=async e=>{e.preventDefault();beaconStatus.textContent='儲存中…';try{const data=Object.fromEntries(new FormData(beaconForm));const hwid=data.hwid;delete data.hwid;data.enabled=beaconForm.enabled.checked;data.cooldown_seconds=Number(data.cooldown_seconds);await api('/beacons/'+encodeURIComponent(hwid),{method:'PUT',body:JSON.stringify(data)});resetBeacon();beaconStatus.textContent='已儲存';await load()}catch(error){beaconStatus.textContent='儲存失敗：'+error.message}};
 newsForm.addEventListener('input',previewNews);newsCancel.onclick=resetNews;
+newsImage.onchange=async()=>{const file=newsImage.files[0];if(!file)return;if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>4*1024*1024){newsStatus.textContent='封面僅支援 JPG、PNG、WebP，且不可超過 4 MB';newsImage.value='';return}const data=new FormData();data.append('file',file);newsImage.disabled=true;newsStatus.textContent='封面上傳中…';try{const result=await api('/news-image',{method:'POST',body:data});newsForm.image_url.value=result.url;previewNews();newsStatus.textContent='封面已上傳並填入 URL'}catch(error){newsStatus.textContent='封面上傳失敗：'+error.message}finally{newsImage.disabled=false}};
 newsForm.onsubmit=async e=>{e.preventDefault();newsStatus.textContent='儲存中…';const id=newsForm.dataset.id;const data={title:{'zh-TW':newsForm.title_zh.value,'en-US':newsForm.title_en.value,'ja-JP':newsForm.title_ja.value},summary:{'zh-TW':newsForm.summary_zh.value,'en-US':newsForm.summary_en.value,'ja-JP':newsForm.summary_ja.value},button_text:{'zh-TW':newsForm.button_zh.value,'en-US':newsForm.button_en.value,'ja-JP':newsForm.button_ja.value},image_url:newsForm.image_url.value,publish_date:newsForm.publish_date.value,button_url:newsForm.button_url.value,enabled:newsForm.enabled.checked,sort_order:Number(newsForm.sort_order.value)};try{await api('/news'+(id?'/'+encodeURIComponent(id):''),{method:id?'PUT':'POST',body:JSON.stringify(data)});resetNews();newsStatus.textContent=id?'已修改':'已新增';await load()}catch(error){newsStatus.textContent='儲存失敗：'+error.message}};
 changelogCancel.onclick=()=>{resetChangelog();changelogStatus.textContent=''};
 changelogForm.onsubmit=async e=>{e.preventDefault();const id=changelogForm.dataset.id;changelogStatus.textContent=id?'儲存中…':'建立中…';try{const data=Object.fromEntries(new FormData(changelogForm));await api('/changelog'+(id?'/'+encodeURIComponent(id):''),{method:id?'PUT':'POST',body:JSON.stringify(data)});resetChangelog();changelogStatus.textContent=id?'已修改':'已建立';const current=await api('/changelog');renderChangelog(current.entries)}catch(error){changelogStatus.textContent='操作失敗：'+error.message}};

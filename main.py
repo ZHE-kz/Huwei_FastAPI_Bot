@@ -332,6 +332,30 @@ async def tts_audio(profile: str, cache_key: str):
     )
 
 
+@app.get("/news-media/{filename}")
+async def news_media(filename: str):
+    match = re.fullmatch(r"([0-9a-f]{32})\.(jpg|png|webp)", filename)
+    if not match:
+        raise HTTPException(status_code=404, detail="Image not found")
+    bucket_name = os.environ.get("TTS_AUDIO_BUCKET", "").strip()
+    if not bucket_name:
+        raise HTTPException(status_code=503, detail="Image storage unavailable")
+
+    from google.cloud import storage
+
+    blob = storage.Client().bucket(bucket_name).blob(f"news/{filename}")
+    try:
+        image_bytes = await asyncio.to_thread(blob.download_as_bytes)
+    except Exception:
+        raise HTTPException(status_code=404, detail="Image not found")
+    media_type = {"jpg": "image/jpeg", "png": "image/png", "webp": "image/webp"}[match.group(2)]
+    return Response(
+        content=image_bytes,
+        media_type=media_type,
+        headers={"Cache-Control": "public, max-age=31536000, immutable"},
+    )
+
+
 @app.get("/maps/route/{itinerary_id}")
 async def itinerary_maps_route(itinerary_id: str):
     if len(itinerary_id) != 20 or not itinerary_id.isalnum():

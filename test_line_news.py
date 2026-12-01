@@ -1,8 +1,10 @@
 import unittest
 from unittest.mock import patch
 
+from fastapi import HTTPException
+
 import line_news
-from admin_tools import ADMIN_HTML, require_access, router
+from admin_tools import ADMIN_HTML, detect_news_image, require_access, router
 from flex_builder import create_news_carousel
 from line_news import (
     create_news_card,
@@ -119,10 +121,18 @@ class LineNewsTests(unittest.TestCase):
 
     def test_admin_news_routes_require_access_and_ui_exists(self):
         news_routes = [route for route in router.routes if "/api/news" in route.path]
-        self.assertEqual(len(news_routes), 4)
+        self.assertEqual(len(news_routes), 5)
         self.assertTrue(all(any(dependency.call is require_access for dependency in route.dependant.dependencies) for route in news_routes))
         self.assertIn('data-panel="news-panel"', ADMIN_HTML)
         self.assertIn('id="news-preview-title"', ADMIN_HTML)
+        self.assertIn('id="news-image"', ADMIN_HTML)
+
+    def test_news_image_content_detection(self):
+        self.assertEqual(detect_news_image(b"\xff\xd8\xffpayload"), ("jpg", "image/jpeg"))
+        self.assertEqual(detect_news_image(b"\x89PNG\r\n\x1a\npayload"), ("png", "image/png"))
+        self.assertEqual(detect_news_image(b"RIFF\x00\x00\x00\x00WEBPpayload"), ("webp", "image/webp"))
+        with self.assertRaises(HTTPException):
+            detect_news_image(b"not-an-image")
 
 
 if __name__ == "__main__":
