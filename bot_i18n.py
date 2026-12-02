@@ -7,7 +7,7 @@ MESSAGES = {
         "unknown_place": "目前無法確認這個地點，或該景點尚未收錄於數位典藏。",
         "archive_source": "查看典藏網完整資料：",
         "archive_sources": "館藏資料來源：",
-        "news_empty": "目前沒有已發布的最新資訊。",
+        "news_empty": "目前沒有最新資訊。",
         "news_error": "最新資訊暫時無法讀取，請稍後再試。",
         "news_alt": "虎尾最新資訊",
         "sugar_factory_easter_egg": (

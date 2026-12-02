@@ -5,6 +5,7 @@ from fastapi import HTTPException
 
 import line_news
 from admin_tools import ADMIN_HTML, detect_news_image, require_access, router
+from bot_i18n import text as i18n_text
 from flex_builder import create_news_carousel
 from line_news import (
     create_news_card,
@@ -101,6 +102,7 @@ class LineNewsTests(unittest.TestCase):
         database = Database()
         with patch.object(line_news, "get_db", return_value=database):
             self.assertEqual(list_news_cards(active_only=True, use_cache=False), [])
+            self.assertEqual(i18n_text("zh-TW", "news_empty"), "目前沒有最新資訊。")
             first = create_news_card(card(sort_order=20))
             second = create_news_card(card(sort_order=5, enabled=False))
             self.assertEqual([item["id"] for item in list_news_cards(use_cache=False)], [second["id"], first["id"]])
