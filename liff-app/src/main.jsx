@@ -168,27 +168,27 @@ function App() {
       <div className="brand"><span>{t("brandShort")}</span><strong>{t("brandName")}</strong></div>
       <nav className="side-nav">
         <p className="nav-label">{t("title")}</p>
-        {tabs.map((name) => <button className={tab === name ? "active" : ""} aria-current={tab === name ? "page" : undefined} onClick={() => selectTab(name)} key={name}><span aria-hidden="true">{t(`${name}Icon`)}</span>{t(name)}</button>)}
+        {tabs.map((name, index) => <button className={tab === name ? "active" : ""} aria-current={tab === name ? "page" : undefined} onClick={() => selectTab(name)} key={name}><span aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>{t(name)}</button>)}
       </nav>
       <div className="sidebar-footer">
-        <button className={`settings-nav ${tab === "settings" ? "active" : ""}`} aria-current={tab === "settings" ? "page" : undefined} onClick={() => selectTab("settings")}><span aria-hidden="true">{t("settingsIcon")}</span>{t("settings")}</button>
+        <button className={`settings-nav ${tab === "settings" ? "active" : ""}`} aria-current={tab === "settings" ? "page" : undefined} onClick={() => selectTab("settings")}><span aria-hidden="true">06</span>{t("settings")}</button>
         <a href={archiveUrl}>{t("backToArchive")}</a>
-        <p className={`line-status ${linked ? "linked" : ""}`}><span aria-hidden="true" />{linked ? t("lineLinked") : t("lineNotLinked")}</p>
+        <p className={`line-status ${linked ? "linked" : ""}`}>{linked ? t("lineLinked") : t("lineNotLinked")}</p>
       </div>
     </aside>
 
     <div className="page">
       <header className="mobile-header">
-        <button className="menu-button" aria-label={t("openMenu")} aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}>☰</button>
+        <button className="menu-button" aria-label={t("openMenu")} aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}><span className="menu-glyph" aria-hidden="true" /></button>
         <strong>{t("title")}</strong>
         {pictureUrl ? <img src={pictureUrl} alt="" /> : <span className="mini-avatar" aria-hidden="true">H</span>}
       </header>
       <main className="content">
-        <header className="content-header"><span className="eyebrow">{t("brandName")}</span><h1>{t("title")}</h1><p>{t("subtitle")}</p></header>
+        <header className="content-header"><p className="archive-name">{t("brandName")}</p><h1>{t("title")}</h1><p>{t("subtitle")}</p></header>
         {tab === "home" && <div className="dashboard">
           <section className="welcome-hero card">
             <div className="welcome-copy">
-              <p className="section-kicker">{t("welcome")}</p>
+              <p className="section-note">{t("welcome")}</p>
               <h2>{displayName || t("traveler")}</h2>
               <p className="hero-message">{t("heroMessage")}</p>
               <p className="hero-summary">{t("heroSummary", { history: history.length, favorites: favorites.length })}</p>
@@ -201,18 +201,18 @@ function App() {
             <button className="stat-card" onClick={() => selectTab("favorites")}><span>{t("favoritesStat")}</span><strong>{favorites.length}</strong><small>{t("favoritesStatHint")}</small></button>
             <button className="stat-card" onClick={() => selectTab("history")}><span>{t("historyStat")}</span><strong>{history.length}</strong><small>{t("historyStatHint")}</small></button>
             <button className="stat-card" onClick={() => selectTab("history")}><span>{t("puzzleStat")}</span><strong className="text-value">{puzzleState}</strong><small>{t("puzzleStatHint")}</small></button>
-            <button className="stat-card unavailable" onClick={() => selectTab("stories")}><span>{t("storiesStat")}</span><strong className="text-value">—</strong><small>{t("notAvailableYet")}</small></button>
+            <button className="stat-card unavailable" onClick={() => selectTab("stories")}><span>{t("storiesStat")}</span><strong className="text-value">N/A</strong><small>{t("notAvailableYet")}</small></button>
           </section>
 
           <div className="dashboard-columns">
             <section className="dashboard-section card">
               <div className="section-heading"><div><p className="section-kicker">{t("personalizedGuide")}</p><h2>{t("recommendedForYou")}</h2><p>{t("recommendationSubtitle")}</p></div></div>
-              <div className="empty-state"><span aria-hidden="true">◇</span><h3>{t("recommendationEmpty")}</h3><p>{t("recommendationEmptyHint")}</p><button className="primary" onClick={() => selectTab("preferences")}>{t("setPreferences")}</button></div>
+              <div className="empty-state"><h3>{t("recommendationEmpty")}</h3><p>{t("recommendationEmptyHint")}</p><button className="primary" onClick={() => selectTab("preferences")}>{t("setPreferences")}</button></div>
             </section>
 
             <section className="dashboard-section card">
               <div className="section-heading"><div><p className="section-kicker">{t("yourJourney")}</p><h2>{t("recentExploration")}</h2></div>{history.length > 0 && <button className="text-button" onClick={() => selectTab("history")}>{t("viewAll")}</button>}</div>
-              {history.length ? <ul className="recent-list">{history.slice(0, 3).map((item) => <li key={item.id}><div><strong>{item.query || item.full_itinerary?.title || t("exploration")}</strong><p>{item.status || t("historyRecord")}</p></div><time>{formatDate(item.created_at, preferences.language)}</time></li>)}</ul> : <div className="empty-state compact"><span aria-hidden="true">◎</span><h3>{t("historyEmpty")}</h3><p>{t("historyEmptyHint")}</p><a className="button" href={exploreUrl}>{t("startExploring")}</a></div>}
+              {history.length ? <ul className="recent-list">{history.slice(0, 3).map((item) => <li key={item.id}><div><strong>{item.query || item.full_itinerary?.title || t("exploration")}</strong><p>{item.status || t("historyRecord")}</p></div><time>{formatDate(item.created_at, preferences.language)}</time></li>)}</ul> : <div className="empty-state compact"><h3>{t("historyEmpty")}</h3><p>{t("historyEmptyHint")}</p><a className="button" href={exploreUrl}>{t("startExploring")}</a></div>}
             </section>
           </div>
 
@@ -240,22 +240,22 @@ function App() {
             const title = item.title || item.place_id;
             const isRemoving = removingFavorite === item.place_id;
             return <article className={`favorite-card ${isRemoving ? "removing" : ""}`} key={item.id || item.place_id}>
-              <div className="favorite-visual" aria-hidden="true">故</div>
+              <div className="favorite-visual" aria-hidden="true"><span>典藏</span></div>
               <div className="favorite-body"><p className="content-type">{t("placeMemory")}</p><h3>{title}</h3><p className="saved-date">{t("savedOn", { date: formatDate(item.created_at, preferences.language) || t("unknownDate") })}</p><div className="card-actions"><a className="text-link" href={collectionSearchUrl(title)}>{t("viewContent")}</a><button disabled={isRemoving} onClick={() => removeFavorite(item)}>{isRemoving ? t("removing") : t("removeFavorite")}</button></div></div>
             </article>;
-          })}</div> : <div className="empty-state page-empty"><span aria-hidden="true">♡</span><h3>{t("favoritesEmpty")}</h3><p>{t("favoritesEmptyHint")}</p><a className="button primary" href={exploreUrl}>{t("exploreCollections")}</a></div>}
-          <details className="legacy-add"><summary>{t("manualFavorite")}</summary><div className="inline"><input value={favoriteInput} onChange={(e)=>setFavoriteInput(e.target.value)} placeholder={t("addFavorite")} /><button className="primary" onClick={addFavorite}>＋</button></div></details>
+          })}</div> : <div className="empty-state page-empty"><h3>{t("favoritesEmpty")}</h3><p>{t("favoritesEmptyHint")}</p><a className="button primary" href={exploreUrl}>{t("exploreCollections")}</a></div>}
+          <details className="legacy-add"><summary>{t("manualFavorite")}</summary><div className="inline"><input value={favoriteInput} onChange={(e)=>setFavoriteInput(e.target.value)} placeholder={t("addFavorite")} /><button className="primary" aria-label={t("addFavorite")} onClick={addFavorite}>+</button></div></details>
         </div>}
         {tab === "history" && <div className="footprint-page">
           <section className="page-intro"><div><p className="section-kicker">{t("yourJourney")}</p><h2>{t("history")}</h2><p>{t("footprintSummary", { count: history.length })}</p></div><a className="button" href={mapUrl}>{t("viewOnMap")}</a></section>
           <div className="exploration-panels">
             <section className="memory-exploration card">
               <div className="panel-heading"><div><p className="section-kicker">{t("culturalQuest")}</p><h3>{t("puzzles")}</h3></div><span className={`status-badge ${puzzle.status === "COMPLETED" ? "complete" : ""}`}>{puzzleState === "0" ? t("notStarted") : puzzleState}</span></div>
-              {Object.keys(puzzle).length ? <div className="quest-state"><p>{t("currentQuest")}</p><strong>{puzzle.current_stage || t("questCompleted")}</strong><small>{puzzle.status === "COMPLETED" ? t("questCompletedHint") : t("continueInLine")}</small><button onClick={async()=>{if(window.confirm(t("confirmClearPuzzle"))){await api("/api/me/puzzles",{method:"DELETE"});setPuzzle({});}}}>{t("clearPuzzle")}</button></div> : <div className="empty-state compact"><span aria-hidden="true">◇</span><h3>{t("puzzleEmpty")}</h3><p>{linked ? t("startPuzzleInLine") : t("linkForPuzzle")}</p></div>}
+              {Object.keys(puzzle).length ? <div className="quest-state"><p>{t("currentQuest")}</p><strong>{puzzle.current_stage || t("questCompleted")}</strong><small>{puzzle.status === "COMPLETED" ? t("questCompletedHint") : t("continueInLine")}</small><button onClick={async()=>{if(window.confirm(t("confirmClearPuzzle"))){await api("/api/me/puzzles",{method:"DELETE"});setPuzzle({});}}}>{t("clearPuzzle")}</button></div> : <div className="empty-state compact"><h3>{t("puzzleEmpty")}</h3><p>{linked ? t("startPuzzleInLine") : t("linkForPuzzle")}</p></div>}
             </section>
             <section className="memory-badges card">
               <div className="panel-heading"><div><p className="section-kicker">{t("localAchievements")}</p><h3>{t("memoryBadges")}</h3></div></div>
-              <div className="empty-state compact"><span aria-hidden="true">✦</span><h3>{t("badgesEmpty")}</h3><p>{t("badgesEmptyHint")}</p></div>
+              <div className="empty-state compact"><h3>{t("badgesEmpty")}</h3><p>{t("badgesEmptyHint")}</p></div>
             </section>
           </div>
           {history.length ? <ol className="footprint-timeline">{history.map((item) => {
@@ -263,25 +263,25 @@ function App() {
             const title = itinerary.title || item.query || t("exploration");
             const stopCount = Array.isArray(itinerary.stops) ? itinerary.stops.length : 0;
             return <li key={item.id}><span className="timeline-marker" aria-hidden="true" /><article><div className="timeline-meta"><span>{t("placeExploration")}</span><time>{formatDate(item.created_at, preferences.language)}</time></div><h3>{title}</h3><p>{stopCount ? t("stopsCount", { count: stopCount }) : historyStatus(item.status, t)}</p></article></li>;
-          })}</ol> : <div className="empty-state page-empty"><span aria-hidden="true">◎</span><h3>{t("historyEmpty")}</h3><p>{t("historyEmptyHint")}</p><a className="button primary" href={exploreUrl}>{t("startExploring")}</a></div>}
+          })}</ol> : <div className="empty-state page-empty"><h3>{t("historyEmpty")}</h3><p>{t("historyEmptyHint")}</p><a className="button primary" href={exploreUrl}>{t("startExploring")}</a></div>}
           {history.length > 0 && <details className="history-tools"><summary>{t("historyManagement")}</summary><button onClick={async()=>{if(window.confirm(t("confirmClearHistory"))){await api("/api/me/history",{method:"DELETE"});setHistory([]);}}}>{t("clearHistory")}</button></details>}
         </div>}
         {tab === "stories" && <div className="stories-page">
           <section className="page-intro"><div><p className="section-kicker">{t("communityMemory")}</p><h2>{t("stories")}</h2><p>{t("storiesIntro")}</p></div></section>
-          <div className="empty-state page-empty stories-empty"><span aria-hidden="true">▧</span><h3>{t("storiesEmpty")}</h3><p>{t("storiesEmptyHint")}</p><a className="button primary" href={contributionUrl}>{t("shareHuweiStory")}</a></div>
+          <div className="empty-state page-empty stories-empty"><h3>{t("storiesEmpty")}</h3><p>{t("storiesEmptyHint")}</p><a className="button primary" href={contributionUrl}>{t("shareHuweiStory")}</a></div>
         </div>}
         {tab === "settings" && <div className="settings-page">
           <section className="page-intro"><div><p className="section-kicker">{t("accountAndPrivacy")}</p><h2>{t("settings")}</h2><p>{t("settingsIntro")}</p></div></section>
           {settingsMessage && <p className="save-message" role="status">{settingsMessage}</p>}
           <section className="settings-card card"><div className="settings-heading"><div className="profile-identity">{pictureUrl ? <img src={pictureUrl} alt="" /> : <span className="avatar" aria-hidden="true">H</span>}<div><p>{t("personalProfile")}</p><h3>{displayName || t("traveler")}</h3><small>{t("profileFromLine")}</small></div></div></div></section>
-          <section className="settings-card card"><div className="settings-heading"><div><p className="section-kicker">LINE</p><h3>{t("lineAccount")}</h3><p>{linked ? t("lineLinkedHint") : t("lineNotLinkedHint")}</p></div><span className={`account-status ${linked ? "linked" : ""}`}><i aria-hidden="true" />{linked ? t("lineLinked") : t("lineNotLinked")}</span></div>{linked ? <button onClick={async()=>{if(window.confirm(t("confirmUnlink"))){await api("/api/account-link",{method:"DELETE"});setLinked(false);setSettingsMessage(t("unlinkedMessage"));}}}>{t("unlink")}</button> : <div className="binding-help"><strong>{t("howToLink")}</strong><p>{t("linkInstruction")}</p></div>}</section>
+          <section className="settings-card card"><div className="settings-heading"><div><h3>{t("lineAccount")}</h3><p>{linked ? t("lineLinkedHint") : t("lineNotLinkedHint")}</p></div><span className={`account-status ${linked ? "linked" : ""}`}><i aria-hidden="true" />{linked ? t("lineLinked") : t("lineNotLinked")}</span></div>{linked ? <button onClick={async()=>{if(window.confirm(t("confirmUnlink"))){await api("/api/account-link",{method:"DELETE"});setLinked(false);setSettingsMessage(t("unlinkedMessage"));}}}>{t("unlink")}</button> : <div className="binding-help"><strong>{t("howToLink")}</strong><p>{t("linkInstruction")}</p></div>}</section>
           <section className="settings-card card"><div className="settings-heading"><div><p className="section-kicker">{t("interface")}</p><h3>{t("language")}</h3><p>{t("languageHint")}</p></div></div><div className="setting-control"><select aria-label={t("language")} value={preferences.language} onChange={(e) => setPreferences({...preferences, language:e.target.value})}><option value="zh-TW">繁體中文</option><option value="en-US">English</option><option value="ja-JP">日本語</option></select><button className="primary" disabled={savingPreferences} onClick={async()=>{if(await savePreferences())setSettingsMessage(t("languageSaved"));}}>{t("saveLanguage")}</button></div></section>
           <section className="settings-card card"><div className="settings-heading"><div><p className="section-kicker">{t("privacy")}</p><h3>{t("personalData")}</h3><p>{t("privacyHint")}</p></div></div><div className="privacy-actions"><button onClick={async()=>{if(window.confirm(t("confirmClearPreferences"))){await api("/api/me/preferences",{method:"DELETE"});await refresh();setSettingsMessage(t("preferencesCleared"));}}}>{t("clearPreferences")}</button><button onClick={async()=>{if(window.confirm(t("confirmClearHistory"))){await api("/api/me/history",{method:"DELETE"});setHistory([]);setSettingsMessage(t("historyCleared"));}}}>{t("clearHistory")}</button><button className="danger" onClick={async()=>{if(window.confirm(t("confirmClearAll"))){await api("/api/me",{method:"DELETE"});await refresh();setSettingsMessage(t("personalDataCleared"));}}}>{t("clearAll")}</button></div></section>
           <section className="settings-card card logout-card"><div><h3>{t("logout")}</h3><p>{t("logoutHint")}</p></div><button onClick={logout}>{t("logout")}</button></section>
         </div>}
       </main>
       <nav className="bottom-nav" aria-label={t("quickNavigation")}>
-        {["home", "favorites", "history", "settings"].map((name) => <button className={tab === name ? "active" : ""} aria-current={tab === name ? "page" : undefined} onClick={() => selectTab(name)} key={name}><span aria-hidden="true">{t(`${name}Icon`)}</span>{t(`mobile_${name}`)}</button>)}
+        {["home", "favorites", "history", "settings"].map((name, index) => <button className={tab === name ? "active" : ""} aria-current={tab === name ? "page" : undefined} onClick={() => selectTab(name)} key={name}><span aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>{t(`mobile_${name}`)}</button>)}
       </nav>
     </div>
   </div>;
