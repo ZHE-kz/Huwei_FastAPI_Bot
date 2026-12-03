@@ -236,6 +236,8 @@ async def background_task_router(payload: dict, line_token: str, account_id: str
                                         "user_id": user_id,
                                         "account_id": account_id,
                                         "query": "圖片辨識",
+                                        "history_type": "image_recognition",
+                                        "location_name": result.get("locationName", ""),
                                         "raw_ai_response": ai_response_text,
                                         "status": "READY",
                                         "created_at": datetime.utcnow(),

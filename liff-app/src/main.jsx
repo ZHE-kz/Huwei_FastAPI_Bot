@@ -1,6 +1,7 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import liff from "@line/liff";
+import "leaflet/dist/leaflet.css";
 import { resolveAccountId } from "./account";
 import { api, setCsrfToken } from "./api";
 import { translate } from "./i18n";
@@ -248,6 +249,7 @@ function App() {
         </div>}
         {tab === "history" && <div className="footprint-page">
           <section className="page-intro"><div><p className="section-kicker">{t("yourJourney")}</p><h2>{t("history")}</h2><p>{t("footprintSummary", { count: history.length })}</p></div><a className="button" href={mapUrl}>{t("viewOnMap")}</a></section>
+          <FootprintMap history={history} language={preferences.language} t={t} />
           <div className="exploration-panels">
             <section className="memory-exploration card">
               <div className="panel-heading"><div><p className="section-kicker">{t("culturalQuest")}</p><h3>{t("puzzles")}</h3></div><span className={`status-badge ${puzzle.status === "COMPLETED" ? "complete" : ""}`}>{puzzleState === "0" ? t("notStarted") : puzzleState}</span></div>
@@ -285,6 +287,64 @@ function App() {
       </nav>
     </div>
   </div>;
+}
+
+function FootprintMap({ history, language, t }) {
+  const mapElement = useRef(null);
+  const points = useMemo(() => {
+    const grouped = new Map();
+    for (const item of history) {
+      const latitude = Number(item.latitude);
+      const longitude = Number(item.longitude);
+      if (item.history_type !== "image_recognition" || !Number.isFinite(latitude) || !Number.isFinite(longitude)) continue;
+      const key = item.location_name || `${latitude},${longitude}`;
+      const current = grouped.get(key) || { name: key, latitude, longitude, count: 0, latest: item.created_at };
+      current.count += 1;
+      if (String(item.created_at || "") > String(current.latest || "")) current.latest = item.created_at;
+      grouped.set(key, current);
+    }
+    return [...grouped.values()];
+  }, [history]);
+
+  useEffect(() => {
+    if (!mapElement.current) return undefined;
+    let disposed = false;
+    let map;
+    import("leaflet").then(({ default: L }) => {
+      if (disposed || !mapElement.current) return;
+      map = L.map(mapElement.current, { scrollWheelZoom: false }).setView([23.709, 120.431], 10);
+      const theme = getComputedStyle(document.documentElement);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+        maxZoom: 19,
+      }).addTo(map);
+      const bounds = [];
+      for (const point of points) {
+        const popup = document.createElement("div");
+        const title = document.createElement("strong");
+        const detail = document.createElement("p");
+        title.textContent = point.name;
+        detail.textContent = t("recognizedVisitCount", { count: point.count, date: formatDate(point.latest, language) });
+        popup.append(title, detail);
+        L.circleMarker([point.latitude, point.longitude], {
+          radius: 9,
+          color: theme.getPropertyValue("--ink").trim(),
+          weight: 3,
+          fillColor: theme.getPropertyValue("--accent").trim(),
+          fillOpacity: 1,
+        }).addTo(map).bindPopup(popup);
+        bounds.push([point.latitude, point.longitude]);
+      }
+      if (bounds.length) map.fitBounds(bounds, { padding: [40, 40], maxZoom: 15 });
+    });
+    return () => { disposed = true; map?.remove(); };
+  }, [language, points, t]);
+
+  return <section className="footprint-map-section" aria-labelledby="footprint-map-title">
+    <div className="footprint-map-heading"><div><p className="section-kicker">{t("recognizedPlaces")}</p><h3 id="footprint-map-title">{t("footprintMap")}</h3><p>{t("footprintMapHint", { count: points.length })}</p></div></div>
+    <div className="footprint-map" ref={mapElement} role="region" aria-label={t("footprintMap")} />
+    {!points.length && <p className="map-empty">{t("noRecognizedPlaces")}</p>}
+  </section>;
 }
 
 function List({ rows, empty, render }) { return rows.length ? <ul>{rows.map((row, index)=><li key={row.id || index}>{render(row)}</li>)}</ul> : <p className="muted">{empty}</p>; }

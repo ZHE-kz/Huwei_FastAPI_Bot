@@ -177,6 +177,9 @@ def list_history(identity: LiffIdentity) -> list:
                     "query": data.get("query", ""),
                     "status": data.get("status", ""),
                     "full_itinerary": data.get("full_itinerary", ""),
+                    "history_type": data.get("history_type", "image_recognition" if data.get("query") == "圖片辨識" else ""),
+                    "location_name": data.get("location_name", ""),
+                    "_recognition_text": data.get("raw_ai_response", "") if data.get("query") == "圖片辨識" else "",
                     "created_at": data.get("created_at"),
                 }
             )

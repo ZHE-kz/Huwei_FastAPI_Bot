@@ -15,6 +15,7 @@ from account_links import (
     unlink_login,
 )
 from config import LIFF_COOKIE_SECURE, get_liff_id
+from footprints import enrich_footprint_locations
 from liff_auth import (
     LiffIdentity,
     SESSION_SECONDS,
@@ -250,7 +251,8 @@ async def remove_favorite(
 @router.get("/me/history")
 async def history(identity: LiffIdentity = Depends(require_liff_identity)):
     bot_identity = await asyncio.to_thread(get_bot_identity, identity)
-    return await asyncio.to_thread(list_history, bot_identity) if bot_identity else []
+    rows = await asyncio.to_thread(list_history, bot_identity) if bot_identity else []
+    return await enrich_footprint_locations(rows)
 
 
 @router.delete("/me/history")
