@@ -250,16 +250,6 @@ function App() {
         {tab === "history" && <div className="footprint-page">
           <section className="page-intro"><div><p className="section-kicker">{t("yourJourney")}</p><h2>{t("history")}</h2><p>{t("footprintSummary", { count: history.length })}</p></div><a className="button" href={mapUrl}>{t("viewOnMap")}</a></section>
           <FootprintMap history={history} language={preferences.language} t={t} />
-          <div className="exploration-panels">
-            <section className="memory-exploration card">
-              <div className="panel-heading"><div><p className="section-kicker">{t("culturalQuest")}</p><h3>{t("puzzles")}</h3></div><span className={`status-badge ${puzzle.status === "COMPLETED" ? "complete" : ""}`}>{puzzleState === "0" ? t("notStarted") : puzzleState}</span></div>
-              {Object.keys(puzzle).length ? <div className="quest-state"><p>{t("currentQuest")}</p><strong>{puzzle.current_stage || t("questCompleted")}</strong><small>{puzzle.status === "COMPLETED" ? t("questCompletedHint") : t("continueInLine")}</small><button onClick={async()=>{if(window.confirm(t("confirmClearPuzzle"))){await api("/api/me/puzzles",{method:"DELETE"});setPuzzle({});}}}>{t("clearPuzzle")}</button></div> : <div className="empty-state compact"><h3>{t("puzzleEmpty")}</h3><p>{linked ? t("startPuzzleInLine") : t("linkForPuzzle")}</p></div>}
-            </section>
-            <section className="memory-badges card">
-              <div className="panel-heading"><div><p className="section-kicker">{t("localAchievements")}</p><h3>{t("memoryBadges")}</h3></div></div>
-              <div className="empty-state compact"><h3>{t("badgesEmpty")}</h3><p>{t("badgesEmptyHint")}</p></div>
-            </section>
-          </div>
           {history.length ? <ol className="footprint-timeline">{history.map((item) => {
             const itinerary = item.full_itinerary && typeof item.full_itinerary === "object" ? item.full_itinerary : {};
             const title = itinerary.title || item.query || t("exploration");
@@ -267,6 +257,16 @@ function App() {
             return <li key={item.id}><span className="timeline-marker" aria-hidden="true" /><article><div className="timeline-meta"><span>{t("placeExploration")}</span><time>{formatDate(item.created_at, preferences.language)}</time></div><h3>{title}</h3><p>{stopCount ? t("stopsCount", { count: stopCount }) : historyStatus(item.status, t)}</p></article></li>;
           })}</ol> : <div className="empty-state page-empty"><h3>{t("historyEmpty")}</h3><p>{t("historyEmptyHint")}</p><a className="button primary" href={exploreUrl}>{t("startExploring")}</a></div>}
           {history.length > 0 && <details className="history-tools"><summary>{t("historyManagement")}</summary><button onClick={async()=>{if(window.confirm(t("confirmClearHistory"))){await api("/api/me/history",{method:"DELETE"});setHistory([]);}}}>{t("clearHistory")}</button></details>}
+          {Object.keys(puzzle).length > 0 && <div className="exploration-panels">
+            <section className="memory-exploration card">
+              <div className="panel-heading"><div><p className="section-kicker">{t("culturalQuest")}</p><h3>{t("puzzles")}</h3></div><span className={`status-badge ${puzzle.status === "COMPLETED" ? "complete" : ""}`}>{puzzleState}</span></div>
+              <div className="quest-state"><p>{t("currentQuest")}</p><strong>{puzzle.current_stage || t("questCompleted")}</strong><small>{puzzle.status === "COMPLETED" ? t("questCompletedHint") : t("continueInLine")}</small><button onClick={async()=>{if(window.confirm(t("confirmClearPuzzle"))){await api("/api/me/puzzles",{method:"DELETE"});setPuzzle({});}}}>{t("clearPuzzle")}</button></div>
+            </section>
+            <section className="memory-badges card">
+              <div className="panel-heading"><div><p className="section-kicker">{t("localAchievements")}</p><h3>{t("memoryBadges")}</h3></div></div>
+              <div className="empty-state compact"><h3>{t("badgesEmpty")}</h3><p>{t("badgesEmptyHint")}</p></div>
+            </section>
+          </div>}
         </div>}
         {tab === "stories" && <div className="stories-page">
           <section className="page-intro"><div><p className="section-kicker">{t("communityMemory")}</p><h2>{t("stories")}</h2><p>{t("storiesIntro")}</p></div></section>
