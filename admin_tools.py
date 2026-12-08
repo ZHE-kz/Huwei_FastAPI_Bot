@@ -61,7 +61,17 @@ def verify_access(token):
 
 
 def require_access(request: Request):
-    if not verify_access(request.cookies.get(ACCESS_COOKIE, "")):
+    cookie_access = verify_access(request.cookies.get(ACCESS_COOKIE, ""))
+    authorization = request.headers.get("authorization", "")
+    bearer_access = None
+    if authorization.startswith("Bearer "):
+        bearer_access = verify_access(authorization.removeprefix("Bearer ").strip())
+        if bearer_access and (
+            bearer_access.get("aud") != "digital-archive-admin"
+            or bearer_access.get("scope") != "puzzles"
+        ):
+            bearer_access = None
+    if not cookie_access and not bearer_access:
         raise HTTPException(403, "請從數位典藏館管理後台進入")
 
 
