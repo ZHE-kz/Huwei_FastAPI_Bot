@@ -165,3 +165,37 @@ button.danger { color: var(--danger); border-color: var(--danger); background: v
 }
 @media (max-width: 380px) { .select-card-grid, .stats-grid { grid-template-columns: minmax(0, 1fr); } .stat-card, .stat-card:nth-child(2) { border-right: 0; border-bottom: var(--rule-hair) solid var(--rule); } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; } }
+
+.passport-page { padding-top: 28px; }
+.passport-view-switch { display: flex; gap: 8px; }
+.passport-view-switch button { min-height: 44px; }
+.passport-view-switch button.active { color: var(--paper); background: var(--ink); }
+.passport-route-list { display: grid; gap: 0; border-top: var(--rule-heavy) solid var(--ink); }
+.passport-route { display: grid; grid-template-columns: minmax(180px, 4fr) minmax(0, 8fr); gap: var(--gap); padding: 32px 0; border-bottom: var(--rule-hair) solid var(--rule); }
+.passport-route > img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.passport-route h3, .passport-detail-head h2 { margin: 0 0 12px; font-size: var(--text-title); }
+.passport-route p { margin: 0 0 16px; color: var(--muted); }
+.route-meta { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 16px; color: var(--accent-dark); font-family: var(--font-display); font-size: var(--text-small); }
+.passport-route progress { width: 100%; height: 8px; margin-bottom: 16px; accent-color: var(--accent); }
+.passport-map { height: 360px; margin: 28px 0; border: var(--rule-heavy) solid var(--ink); background: var(--paper-2); }
+.passport-back { margin-top: 16px; }
+.passport-detail-head { display: grid; grid-template-columns: minmax(0, 8fr) minmax(180px, 4fr); align-items: end; gap: var(--gap); padding: 36px 0; border-bottom: var(--rule-heavy) solid var(--ink); }
+.passport-detail-head p { max-width: 58ch; color: var(--muted); }
+.passport-detail-head img { width: 100%; max-height: 280px; object-fit: cover; }
+.passport-stops { border-top: var(--rule-heavy) solid var(--ink); }
+.passport-stops li { display: grid; grid-template-columns: 64px minmax(0, 1fr) minmax(160px, auto); align-items: start; gap: 20px; padding: 24px 0; border-bottom: var(--rule-hair) solid var(--rule); }
+.passport-stops h3, .passport-stops p { margin: 0 0 8px; }
+.passport-stops p, .passport-stops small { color: var(--muted); }
+.stamp-mark { display: grid; width: 54px; aspect-ratio: 1; place-items: center; border: var(--rule-hair) solid var(--rule-strong); border-radius: 50%; color: var(--muted); font-family: var(--font-display); }
+.stamp-mark.done { color: var(--paper); border-color: var(--accent-dark); background: var(--accent-dark); }
+.passport-stop-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.tour-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; margin-top: 32px; padding: 28px; color: var(--paper); background: var(--accent-dark); }
+.tour-card p, .tour-card h3 { grid-column: 1; margin: 0; color: var(--paper); }
+.tour-card strong { grid-row: 1 / 3; grid-column: 2; color: var(--paper); font-family: var(--font-display); font-size: 3rem; }
+.tour-card button { grid-column: 1 / -1; justify-self: start; border-color: var(--paper); }
+@media (max-width: 720px) {
+  .passport-route, .passport-detail-head, .passport-stops li { grid-template-columns: minmax(0, 1fr); }
+  .passport-route > img { max-height: 240px; }
+  .passport-stop-actions { justify-content: flex-start; }
+  .passport-map { height: 320px; }
+}

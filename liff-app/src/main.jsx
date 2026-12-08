@@ -5,6 +5,7 @@ import "leaflet/dist/leaflet.css";
 import { resolveAccountId } from "./account";
 import { api, setCsrfToken } from "./api";
 import { translate } from "./i18n";
+import DiscoveryPassport from "./DiscoveryPassport";
 import "./styles.css";
 
 const defaultPreferences = {
@@ -21,7 +22,7 @@ function App() {
   const accountId = resolveAccountId(location.search);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [tab, setTab] = useState("home");
+  const [tab, setTab] = useState(new URLSearchParams(location.search).get("tab") === "discovery" ? "discovery" : "home");
   const [menuOpen, setMenuOpen] = useState(false);
   const [displayName, setDisplayName] = useState("");
   const [pictureUrl, setPictureUrl] = useState("");
@@ -154,7 +155,7 @@ function App() {
   if (loading) return <main className="loading-shell" aria-busy="true" aria-label={translate("zh-TW", "loadingProfile")}><div className="loading-sidebar" /><div className="loading-content"><div className="skeleton title-skeleton" /><div className="skeleton hero-skeleton" /><div className="loading-stats">{[0,1,2,3].map((item)=><div className="skeleton stat-skeleton" key={item} />)}</div></div></main>;
   if (error) return <main className="center error-page"><div><h1>{translate("zh-TW", "loadFailed")}</h1><p>{translate("zh-TW", "loadFailedHint")}</p><button className="primary" onClick={() => location.reload()}>{translate("zh-TW", "retry")}</button></div></main>;
 
-  const tabs = ["home", "favorites", "history", "stories", "preferences"];
+  const tabs = ["home", "discovery", "favorites", "history", "stories", "preferences"];
   const archiveUrl = import.meta.env.VITE_ARCHIVE_BASE_URL || "https://nfu-digital-archive.zheforge.com/";
   const exploreUrl = `${archiveUrl.replace(/\/+$/, "")}/#collections`;
   const mapUrl = `${archiveUrl.replace(/\/+$/, "")}/#memory-map`;
@@ -218,6 +219,7 @@ function App() {
           </div>
 
         </div>}
+        {tab === "discovery" && <DiscoveryPassport language={preferences.language} linked={linked} />}
         {tab === "preferences" && <div className="preferences-page">
           <section className="page-intro"><div><p className="section-kicker">{t("personalizedGuide")}</p><h2>{t("preferences")}</h2><p>{t("preferencesIntro")}</p></div></section>
           <section className="preference-section card"><div className="preference-heading"><span>01</span><div><h3>{t("preferenceQuestion")}</h3><p>{t("preferenceQuestionHint")}</p></div></div><div className="chip-group" aria-label={t("interests")}>{interestOptions.map((value) => <button className={preferences.interests.includes(value) ? "selected" : ""} aria-pressed={preferences.interests.includes(value)} onClick={() => toggleInterest(value)} key={value}>{t(`interest_${value}`)}</button>)}</div></section>
@@ -283,7 +285,7 @@ function App() {
         </div>}
       </main>
       <nav className="bottom-nav" aria-label={t("quickNavigation")}>
-        {["home", "favorites", "history", "settings"].map((name, index) => <button className={tab === name ? "active" : ""} aria-current={tab === name ? "page" : undefined} onClick={() => selectTab(name)} key={name}><span aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>{t(`mobile_${name}`)}</button>)}
+        {["home", "discovery", "history", "settings"].map((name, index) => <button className={tab === name ? "active" : ""} aria-current={tab === name ? "page" : undefined} onClick={() => selectTab(name)} key={name}><span aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>{t(`mobile_${name}`)}</button>)}
       </nav>
     </div>
   </div>;

@@ -1,5 +1,7 @@
 # LIFF 個人中心部署
 
+探索護照另需在 Cloud Run 掛載 `DISCOVERY_ADMIN_TOKEN`。數位典藏 Cloudflare Pages 建立同名 Secret，值必須相同，並設定 `DISCOVERY_API_BASE_URL=https://linebot.zheforge.com`。密鑰不得放入前端或版本庫。
+
 1. 在可管理的新 Provider 建立 LINE Login Channel 與 LIFF App；不需原 Bot Provider 管理權。Scopes 開啟 `openid`、`profile`，Endpoint 設為 `https://YOUR_DOMAIN/profile/`。
 2. 設定 `LIFF_ID`、`LINE_LOGIN_CHANNEL_ID`、`PROFILE_PUBLIC_BASE_URL=https://YOUR_DOMAIN`；將 `LINE_LOGIN_CHANNEL_SECRET`、至少 32 字元的 `LIFF_SESSION_SECRET` 放入 Secret Manager。
 3. 第二 Bot 帳號沿用 `LINE_ACCOUNT_IDS=second` 與既有 Messaging API 憑證。同一 LIFF 可用 `/profile/?account=second`；需要獨立 LIFF 時再設定帳號前綴變數。

@@ -30,6 +30,7 @@ from line_news import list_news_cards
 from maps import build_itinerary_google_map_url
 from voice_service import close_http_client
 from liff_api import router as liff_router
+from discovery_passport import router as discovery_router
 from liff_security import protect_profile_headers
 from line_messaging import fit_line_reply_payload
 from bot_i18n import text as i18n_text
@@ -59,6 +60,7 @@ async def protect_profile_responses(request: Request, call_next):
 
 app.include_router(puzzle_admin_router)
 app.include_router(liff_router)
+app.include_router(discovery_router)
 
 liff_dist = os.path.join(os.path.dirname(__file__), "liff-app", "dist")
 if os.path.isdir(liff_dist):
@@ -175,6 +177,13 @@ async def background_task_router(payload: dict, line_token: str, account_id: str
 
             if message_type == "text" and user_text.casefold() in {"最新資訊", "latest news", "最新情報"}:
                 await send_latest_news(reply_token, user_id, line_token, account_id)
+                continue
+
+            if message_type == "text" and user_text.casefold() in {"探索護照", "discovery passport", "探索パスポート"}:
+                if PROFILE_PUBLIC_BASE_URL.startswith("https://"):
+                    await send_line_reply(line_token, reply_token, f"{PROFILE_PUBLIC_BASE_URL}/profile/?account={account_id}&tab=discovery")
+                else:
+                    await send_line_reply(line_token, reply_token, "探索護照尚未完成設定，請稍後再試。")
                 continue
 
             await send_loading_animation(user_id, line_token, seconds=60)

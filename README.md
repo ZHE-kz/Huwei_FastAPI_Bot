@@ -1,5 +1,7 @@
 # Huwei FastAPI Bot
 
+探索護照的資料模型、後台操作、測試與部署方式見 [DISCOVERY_PASSPORT.md](DISCOVERY_PASSPORT.md)。
+
 LINE Webhook 的 FastAPI 服務，整合 Gemini、中央氣象署、Firestore 與 Google Drive。專案已包含 Codex 指引與專案級 ponytail skill；clone 後直接用 Codex 開啟資料夾即可接續開發。
 
 ## 在新電腦開始

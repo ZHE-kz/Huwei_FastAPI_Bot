@@ -41,6 +41,7 @@ from user_profiles import (
     list_history,
     save_preferences,
 )
+from discovery_passport import clear_discovery_data
 
 
 router = APIRouter(prefix="/api")
@@ -310,6 +311,7 @@ async def clear_personal_data(identity: LiffIdentity = Depends(require_liff_iden
     bot_identity = await asyncio.to_thread(get_bot_identity, identity)
     await asyncio.to_thread(clear_favorites, identity)
     await asyncio.to_thread(delete_profile, identity)
+    await asyncio.to_thread(clear_discovery_data, identity)
     if bot_identity:
         await asyncio.to_thread(clear_history, bot_identity)
         await asyncio.to_thread(clear_puzzle_state, bot_identity)

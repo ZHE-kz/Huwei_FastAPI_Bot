@@ -2,7 +2,7 @@ export const messages = {
   "zh-TW": {
     brandShort: "虎科同學", brandName: "虎科同學數位典藏館", title: "我的虎尾",
     subtitle: "管理你的地方探索、收藏、故事與個人化導覽。",
-    home: "總覽", preferences: "探索偏好", favorites: "我的收藏", stories: "我的故事",
+    home: "總覽", discovery: "探索任務", mobile_discovery: "任務", preferences: "探索偏好", favorites: "我的收藏", stories: "我的故事",
     history: "探索足跡", puzzles: "虎尾記憶探索", save: "儲存偏好", clear: "清除",
     language: "介面語言", interests: "旅遊興趣（逗號分隔）", walkingPreference: "步行偏好",
     stay: "單點停留分鐘", voice: "語音設定", addFavorite: "新增收藏",
@@ -69,7 +69,7 @@ export const messages = {
   "en-US": {
     brandShort: "NFU Companion", brandName: "NFU Digital Archive", title: "My Huwei",
     subtitle: "Manage your local discoveries, favorites, stories, and personalized guide.",
-    home: "Overview", preferences: "Explore preferences", favorites: "My favorites", stories: "My stories",
+    home: "Overview", discovery: "Discovery missions", mobile_discovery: "Missions", preferences: "Explore preferences", favorites: "My favorites", stories: "My stories",
     history: "Explore history", puzzles: "Huwei Memory Quest", save: "Save", clear: "Clear",
     language: "Language", interests: "Travel interests (comma-separated)", walkingPreference: "Walking preference",
     stay: "Minutes per stop", voice: "Voice", addFavorite: "Add favorite",
@@ -136,7 +136,7 @@ export const messages = {
   "ja-JP": {
     brandShort: "虎科同学", brandName: "虎科同学デジタルアーカイブ", title: "私の虎尾",
     subtitle: "地域探索、お気に入り、物語、パーソナルガイドを管理します。",
-    home: "概要", preferences: "探索設定", favorites: "お気に入り", stories: "私の物語",
+    home: "概要", discovery: "探索ミッション", mobile_discovery: "探索", preferences: "探索設定", favorites: "お気に入り", stories: "私の物語",
     history: "探索の足跡", puzzles: "虎尾の記憶探索", save: "保存", clear: "削除",
     language: "言語", interests: "興味（カンマ区切り）", walkingPreference: "徒歩の好み",
     stay: "滞在時間（分）", voice: "音声", addFavorite: "お気に入り追加",
